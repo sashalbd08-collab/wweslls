@@ -1,0 +1,2 @@
+﻿  Program.cpp
+C:\Works\C++\GraphicWork\Program.cpp(2,10): error C1083: Не удается открыть файл включение: glut.h: No such file or directory,

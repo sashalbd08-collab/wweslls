@@ -1,0 +1,140 @@
+#include <cmath>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <glut.h>
+
+using namespace std;
+
+const int WIDTH = 800;
+const int HEIGHT = 600;
+
+// -------------------- СТРУКТУРЫ --------------------
+
+struct Particle {
+    float x, y;
+    float vx, vy;
+    float life;
+};
+
+struct Firework {
+    float x, y;
+    float radius;
+    bool exploded;
+    vector<Particle> particles;
+};
+
+// -------------------- ПЕРЕМЕННЫЕ --------------------
+
+vector<Firework> fireworks;
+
+// -------------------- ФУНКЦИИ --------------------
+
+void drawCircle(float cx, float cy, float r) {
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex2f(cx, cy);
+    for (int i = 0; i <= 360; i++) {
+        float angle = i * 3.14159f / 180;
+        glVertex2f(cx + cos(angle) * r, cy + sin(angle) * r);
+    }
+    glEnd();
+}
+
+void createFirework() {
+    Firework f;
+    f.x = rand() % WIDTH;
+    f.y = 0;
+    f.radius = 5;
+    f.exploded = false;
+    fireworks.push_back(f);
+}
+
+void explode(Firework& f) {
+    f.exploded = true;
+    for (int i = 0; i < 50; i++) {
+        Particle p;
+        float angle = (rand() % 360) * 3.14159f / 180;
+        float speed = (rand() % 50) / 10.0f;
+        p.x = f.x;
+        p.y = f.y;
+        p.vx = cos(angle) * speed;
+        p.vy = sin(angle) * speed;
+        p.life = 1.0f;
+        f.particles.push_back(p);
+    }
+}
+
+void update(int value) {
+    for (auto& f : fireworks) {
+        if (!f.exploded) {
+            f.y += 3;
+            f.radius += 0.1f;
+
+            if (f.radius > 15)
+                explode(f);
+        }
+        else {
+            for (auto& p : f.particles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy -= 0.1f;     // гравитация
+                p.life -= 0.02f;
+            }
+        }
+    }
+
+    glutPostRedisplay();
+    glutTimerFunc(16, update, 0);
+}
+
+void display() {
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    for (auto& f : fireworks) {
+        if (!f.exploded) {
+            glColor3f(1, 0.5, 0);
+            drawCircle(f.x, f.y, f.radius);
+        }
+        else {
+            for (auto& p : f.particles) {
+                if (p.life > 0) {
+                    glColor3f(1, p.life, 0);
+                    drawCircle(p.x, p.y, 2);
+                }
+            }
+        }
+    }
+
+    glutSwapBuffers();
+}
+
+void init() {
+    glClearColor(0, 0, 0, 1);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluOrtho2D(0, WIDTH, 0, HEIGHT);
+    srand(time(0));
+}
+
+void timer(int) {
+    createFirework();
+    glutTimerFunc(1000, timer, 0);
+}
+
+// -------------------- MAIN --------------------
+
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
+    glutInitWindowSize(WIDTH, HEIGHT);
+    glutCreateWindow("Салют");
+
+    init();
+
+    glutDisplayFunc(display);
+    glutTimerFunc(0, update, 0);
+    glutTimerFunc(0, timer, 0);
+
+    glutMainLoop();
+    return 0;
+}
